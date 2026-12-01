@@ -135,11 +135,18 @@ export const useChannelsStore = defineStore('channels', {
       }
     },
 
+    // Automatické obnovenie (návrat do okna, opätovné pripojenie) – v offline nie (UC9):
+    // kanály sa aktualizujú až po prepnutí do online (users store, syncAfterOffline).
+    async autoRefresh(): Promise<void> {
+      if (useUsersStore().currentUser?.status === 'offline') return;
+      await this.refresh();
+    },
+
     startSync(): void {
       this.stopSync();
       void this.refresh();
       this.subscribeUserEvents();
-      onWindowFocus = () => void this.refresh();
+      onWindowFocus = () => void this.autoRefresh();
       window.addEventListener('focus', onWindowFocus);
     },
 
@@ -193,7 +200,7 @@ export const useChannelsStore = defineStore('channels', {
       // odstránili, fetchChannels zatvorí – ChatPage potom odber jeho správ zruší.
       const offConnect = onSocketConnect(() => {
         void channel.subscribe().catch(() => undefined);
-        void this.refresh();
+        void this.autoRefresh();
       });
 
       stopUserEvents = () => {
