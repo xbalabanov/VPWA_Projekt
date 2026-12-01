@@ -1,3 +1,5 @@
+import type { UserStatus } from './models';
+
 // Úspešné odpovede backendu sú zabalené do objektu { data: ... }.
 export interface ApiResponse<T> {
   data: T;
@@ -61,4 +63,11 @@ export interface TypingUpdatedEvent {
 export interface TypingStoppedEvent {
   channelId: number;
   userId: number;
+}
+
+// ---- stav používateľa na osobnom odbere users/:id (UC9) ----
+// Príde mne aj všetkým, s ktorými zdieľam kanál. Kontrakt: backend/app/services/user_status_service.ts
+export interface UserStatusChangedEvent {
+  userId: number;
+  status: UserStatus;
 }

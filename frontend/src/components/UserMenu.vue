@@ -49,7 +49,7 @@
           clickable
           :active="me.status === option.value"
           active-class="user-menu-active"
-          @click="usersStore.setStatus(option.value)"
+          @click="changeStatus(option.value)"
         >
           <q-item-section avatar>
             <span class="status-dot status-dot--inline" :class="'status-dot--' + option.value" />
@@ -90,6 +90,7 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import { mapStores } from 'pinia';
+import { Notify } from 'quasar';
 import { useUsersStore } from '../stores/users';
 import type { User, UserStatus } from '../types/models';
 import { avatarHue, initials } from '../utils/avatar';
@@ -129,6 +130,12 @@ export default defineComponent({
     // 'dnd' → 'Nerušiť' (text pod menom); ?? status = poistka, keby stav v zozname nebol.
     statusLabel(status: UserStatus): string {
       return STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status;
+    },
+
+    // Zmena stavu ide na server (UC9); pri chybe stav ostane pôvodný a ukážeme hlášku.
+    async changeStatus(status: UserStatus): Promise<void> {
+      const error = await this.usersStore.setStatus(status);
+      if (error) Notify.create({ type: 'negative', message: error });
     },
 
     // Volá ju toggle s novou hodnotou; zmena ide cez akciu users store.
