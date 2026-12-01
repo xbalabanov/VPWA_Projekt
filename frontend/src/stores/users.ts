@@ -182,9 +182,19 @@ export const useUsersStore = defineStore('users', {
     },
 
     // UC 8: notifikácie iba pre správy, ktoré ma zmieňujú (@nickname).
-    setNotifyMentionsOnly(value: boolean): void {
-      const me = this.currentUser;
-      if (me) me.notifyMentionsOnly = value;
+    // Nastavenie je na serveri, lebo príjemcov notifikácií vyberá server.
+    // Vráti null pri úspechu, inak text chyby (UserMenu ho ukáže).
+    async setNotifyMentionsOnly(value: boolean): Promise<string | null> {
+      try {
+        const user = await apiRequest<User>(
+          '/account/preferences',
+          jsonBody('PATCH', { notifyMentionsOnly: value }),
+        );
+        this.rememberUser(user);
+        return null;
+      } catch (error) {
+        return errorText(error);
+      }
     },
   },
 });

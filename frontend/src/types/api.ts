@@ -71,3 +71,16 @@ export interface UserStatusChangedEvent {
   userId: number;
   status: UserStatus;
 }
+
+// Notifikácia o novej správe (UC8) na users/:id. Príjemcov vyberá server
+// (online, nie autor, pri „iba adresované“ iba zmienení). Obsahuje všetko na zobrazenie,
+// lebo správa môže byť z kanála, ktorý nemáme otvorený ani načítaný.
+// Kontrakt: backend/app/services/notification_service.ts
+export interface MessageNotificationEvent {
+  messageId: number;
+  channelId: number;
+  channelName: string;
+  authorNickName: string;
+  content: string;
+  mentionedUserIds: number[];
+}

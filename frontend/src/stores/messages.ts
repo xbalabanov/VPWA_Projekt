@@ -1,9 +1,10 @@
 // Store pre históriu správ, odosielanie, zmienky a rozpísané správy.
 import { defineStore } from 'pinia';
-import { Notify } from 'quasar';
+import { AppVisibility } from 'quasar';
 import type { Mention, Message } from '../types/models';
-import type { MessageDto, MessagesPageDto } from '../types/api';
+import type { MessageDto, MessageNotificationEvent, MessagesPageDto } from '../types/api';
 import { useUsersStore } from './users.ts';
+import { useChannelsStore } from './channels.ts';
 import messageService from '../services/MessageService.ts';
 
 const historyRequests = new Map<number, Promise<MessagesPageDto>>();
@@ -272,22 +273,34 @@ export const useMessagesStore = defineStore('messages', {
       this.drafts = this.drafts.filter((d) => d.channelId !== channelId);
     },
 
-    // Notifikácia o zmienke pre správy prijaté cez socket (UC 8).
-    notifyAboutMessage(message: Message): void {
-      const me = useUsersStore().currentUser;
-      if (!me || me.status === 'dnd') return;
-      if (!this.isMentioned(message.id, me.id)) return;
+    // Systémová notifikácia o novej správe (UC 8), príde z users/:id (channels store).
+    // Server už vybral príjemcov (online, nie autor, „iba adresované“).
+    // Tu ostáva: iba keď aplikácia nie je viditeľná a prehliadač notifikácie povolil.
+    // https://v2.quasar.dev/quasar-plugins/app-visibility
+    // https://developer.mozilla.org/en-US/docs/Web/API/Notification
+    notifyAboutMessage(event: MessageNotificationEvent): void {
+      // Aplikacia je na obrazovke - spravu vidi, notifikacia by rusila
+      if (AppVisibility.appVisible) return;
+      // Prehliadac notifikacie nepodporuje alebo ich pouzivatel nepovolil
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      // Server DND neposiela, ale stav sa mohol medzitým zmeniť v inej karte.
+      if (useUsersStore().currentUser?.status !== 'online') return;
 
-      const author = useUsersStore().userById(message.authorId)?.nickName ?? 'Niekto';
       const snippet =
-        message.content.length > 80 ? `${message.content.slice(0, 80)}…` : message.content;
+        event.content.length > 100 ? `${event.content.slice(0, 100)}…` : event.content;
 
-      Notify.create({
-        message: author,
-        caption: snippet,
-        icon: 'alternate_email',
-        position: 'top-right',
+      // tag: viac otvorenych kariet ukaze jednu notifikaciu namiesto viacerych
+      const notification = new Notification(`#${event.channelName} · ${event.authorNickName}`, {
+        body: snippet,
+        tag: `message-${event.messageId}`,
       });
+
+      // Klik na notifikaciu: vrati nas do aplikacie a otvori kanal so spravou
+      notification.onclick = () => {
+        window.focus();
+        useChannelsStore().setActiveChannel(event.channelId);
+        notification.close();
+      };
     },
   },
 });

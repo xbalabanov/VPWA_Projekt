@@ -10,6 +10,7 @@ import type {
   ChannelDeletedEvent,
   InvitationRemovedEvent,
   MembershipChangedEvent,
+  MessageNotificationEvent,
   UserStatusChangedEvent,
 } from '../types/api';
 import { ApiError, apiRequest, jsonBody } from '../services/api.ts';
@@ -174,6 +175,9 @@ export const useChannelsStore = defineStore('channels', {
         // Niekto z mojich kanálov (alebo ja v inej karte) zmenil stav (UC9).
         'user.status.changed': (event: UserStatusChangedEvent) =>
           useUsersStore().onStatusChanged(event),
+        // Nová správa v ktoromkoľvek mojom kanáli, ktorú mám vidieť ako notifikáciu (UC8).
+        'message.notification': (event: MessageNotificationEvent) =>
+          useMessagesStore().notifyAboutMessage(event),
       };
       channel
         .listen('invitation.created', handlers['invitation.created'])
@@ -181,7 +185,8 @@ export const useChannelsStore = defineStore('channels', {
         .listen('channel.updated', handlers['channel.updated'])
         .listen('channel.deleted', handlers['channel.deleted'])
         .listen('membership.changed', handlers['membership.changed'])
-        .listen('user.status.changed', handlers['user.status.changed']);
+        .listen('user.status.changed', handlers['user.status.changed'])
+        .listen('message.notification', handlers['message.notification']);
 
       // Po každom pripojení (aj po výpadku): odber + zosúladenie kanálov a pozvánok,
       // lebo udalosti počas výpadku sa stratili. Aktívny kanál, z ktorého ma medzitým
