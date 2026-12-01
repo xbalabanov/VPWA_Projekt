@@ -91,7 +91,7 @@ export default class ChannelExpirationService {
 
     // Udalosti az po commite transakcie.
     const change = { type: 'deleted', channel: removed.channel, reason: 'expired' } as const
-    ChannelEventsService.send(ChannelEventsService.plan(change, removed.audience))
+    await ChannelEventsService.send(ChannelEventsService.plan(change, removed.audience))
     return true
   }
 }

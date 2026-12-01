@@ -4,6 +4,7 @@ import socket from '@rlanz/socket/services/main'
 import type { ApiClient } from '@japa/api-client'
 import User from '#models/user'
 import ChannelMembershipService from '#services/channel_membership_service'
+import type { UserStatus } from '#validators/user'
 
 // Stav online / DND / offline (UC9): uloženie, oznámenie ostatným a nedoručovanie offline.
 test.group('PATCH /account/status', (group) => {
@@ -37,8 +38,12 @@ test.group('PATCH /account/status', (group) => {
     return { admin, anna, cyril, dusan, first, second }
   }
 
+  // value: string, lebo jeden test posiela aj neplatný stav (typovaný klient by ho odmietol)
   const status = (client: ApiClient, u: User, value: string) =>
-    client.patch('/api/v1/account/status').json({ status: value }).loginAs(u)
+    client
+      .patch('/api/v1/account/status')
+      .json({ status: value as UserStatus })
+      .loginAs(u)
 
   test('nový používateľ je predvolene online', async ({ assert }) => {
     const anna = await user('s_nova')
@@ -129,5 +134,44 @@ test.group('PATCH /account/status', (group) => {
     fake.assertEmittedTo(`channels/${second.id}/${anna.id}`, 'typing.updated')
     fake.assertNotEmittedTo(`channels/${second.id}/${cyril.id}`, 'typing.updated')
     fake.assertNotEmittedTo(`channels/${second.id}/${admin.id}`, 'typing.updated')
+  })
+
+  // „po prepnutí do online sú kanály automaticky aktualizované“ – počas offline nie.
+  test('offline používateľ nedostane pozvánku naživo, online áno', async ({ client }) => {
+    const { admin, dusan, first } = await setup()
+    await status(client, dusan, 'offline')
+    const fake = socket.fake()
+
+    const response = await client
+      .post(`/api/v1/channels/${first.id}/invitations`)
+      .json({ nickName: 's_dusan' })
+      .loginAs(admin)
+
+    response.assertStatus(201)
+    fake.assertNotEmittedTo(`users/${dusan.id}`, 'invitation.created')
+
+    // Po návrate do online ju dostane z GET /invitations (syncAfterOffline), ďalšie naživo.
+    await status(client, dusan, 'online')
+    await client
+      .post(`/api/v1/channels/${first.id}/invitations`)
+      .json({ nickName: 's_dusan' })
+      .loginAs(admin)
+    const invitations = await client.get('/api/v1/invitations').loginAs(dusan)
+    invitations.assertBodyContains({ data: [{ channelId: first.id }] })
+  })
+
+  test('offline člen nedostane zmenu členstva, online člen áno', async ({ client }) => {
+    const { admin, anna, dusan } = await setup()
+    await status(client, anna, 'offline')
+    const fake = socket.fake()
+
+    const response = await client
+      .post('/api/v1/channels/join')
+      .json({ name: 's_prvy' })
+      .loginAs(dusan)
+
+    response.assertStatus(200)
+    fake.assertEmittedTo(`users/${admin.id}`, 'membership.changed')
+    fake.assertNotEmittedTo(`users/${anna.id}`, 'membership.changed')
   })
 })

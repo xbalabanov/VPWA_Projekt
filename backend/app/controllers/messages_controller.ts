@@ -125,7 +125,7 @@ export default class MessagesController {
     if (!message) {
       if (expired) {
         const change = { type: 'deleted', channel: expired.channel, reason: 'expired' } as const
-        ChannelEventsService.send(ChannelEventsService.plan(change, expired.audience))
+        await ChannelEventsService.send(ChannelEventsService.plan(change, expired.audience))
       }
       throw new Exception('Kanál zanikol, viac ako 30 dní v ňom nebola správa', { status: 404 })
     }
