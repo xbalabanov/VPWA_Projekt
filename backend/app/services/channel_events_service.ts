@@ -7,6 +7,7 @@ import ChannelMember from '#models/channel_member'
 import InvitationModel from '#models/invitation'
 import ChannelTransformer from '#transformers/channel_transformer'
 import InvitationTransformer from '#transformers/invitation_transformer'
+import UserStatusService from '#services/user_status_service'
 
 // Dôvod, prečo používateľ prišiel o kanál (frontend podľa neho zobrazí hlášku).
 export type RemovalReason = 'left' | 'revoked' | 'kicked'
@@ -159,12 +160,25 @@ export default class ChannelEventsService {
   }
 
   /**
-   * Odošle udalosti na osobné odbery users/:userId.
+   * Odošle udalosti na osobné odbery users/:userId – iba používateľom, ktorí nie sú offline (UC9).
+   * Offline si kanály a pozvánky dotiahne po prepnutí do online (syncAfterOffline na klientovi).
+   * Volá sa po zápise do DB, preto chybu iba zalogujeme – odpoveď klientovi sa nemení.
    */
-  static send(deliveries: Delivery[]): void {
-    // https://github.com/RomainLanz/socket#exchange-messages
-    for (const delivery of deliveries) {
-      socket.to(`users/${delivery.userId}`).emit(delivery.event, delivery.data)
+  static async send(deliveries: Delivery[]): Promise<void> {
+    if (deliveries.length === 0) return
+
+    try {
+      const recipients = new Set(
+        await UserStatusService.withoutOffline([...new Set(deliveries.map((d) => d.userId))])
+      )
+
+      // https://github.com/RomainLanz/socket#exchange-messages
+      for (const delivery of deliveries) {
+        if (!recipients.has(delivery.userId)) continue
+        socket.to(`users/${delivery.userId}`).emit(delivery.event, delivery.data)
+      }
+    } catch (error) {
+      logger.error({ err: error }, 'Nepodarilo sa poslať udalosti kanála')
     }
   }
 
@@ -183,7 +197,7 @@ export default class ChannelEventsService {
     // Zapis do DB uz prebehol - chyba dorucenia nesmie zmenit odpoved na chybu
     // Klient sa zosuladi pri reconnecte alebo navrate do okna
     try {
-      this.send(this.plan(change, await this.audience(channelId)))
+      await this.send(this.plan(change, await this.audience(channelId)))
     } catch (error) {
       logger.error({ err: error, change: change.type }, 'Nepodarilo sa poslať udalosť kanála')
     }
