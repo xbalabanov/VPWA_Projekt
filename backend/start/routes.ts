@@ -29,6 +29,8 @@ router
       .group(() => {
         router.get('profile', [controllers.Profile, 'show'])
         router.post('logout', [controllers.Auth, 'logout'])
+        // Stav online / DND / offline (UC9)
+        router.patch('status', [controllers.Profile, 'updateStatus'])
       })
       .prefix('account')
       .as('profile')

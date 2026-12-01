@@ -10,6 +10,7 @@ import Channel from '#models/channel'
 import ChannelMember from '#models/channel_member'
 import { extractMentionedNickNames } from '../utils/mentions.js'
 import socket from '@rlanz/socket/services/main'
+import UserStatusService from '#services/user_status_service'
 import ChannelEventsService, {
   type Audience,
   type ChannelDto,
@@ -131,10 +132,11 @@ export default class MessagesController {
     const result = await serialize(MessageTransformer.transform(message))
 
     try {
-      const members = await ChannelMember.query().where('channel_id', channelId).select('user_id')
+      // Offline členom správu nedoručíme (UC9), dotiahnu si ju po prepnutí do online.
+      const recipientIds = await UserStatusService.onlineMemberIds(channelId)
 
-      for (const member of members) {
-        socket.to(`channels/${channelId}/${member.userId}`).emit('message.created', result.data)
+      for (const recipientId of recipientIds) {
+        socket.to(`channels/${channelId}/${recipientId}`).emit('message.created', result.data)
       }
     } catch (error) {
       logger.error({ err: error, messageId: message.id }, 'Nepodarilo sa doručiť správu cez socket')
