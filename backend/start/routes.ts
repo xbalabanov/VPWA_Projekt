@@ -31,6 +31,8 @@ router
         router.post('logout', [controllers.Auth, 'logout'])
         // Stav online / DND / offline (UC9)
         router.patch('status', [controllers.Profile, 'updateStatus'])
+        // Notifikácie iba pre @zmienky (UC8)
+        router.patch('preferences', [controllers.Profile, 'updatePreferences'])
       })
       .prefix('account')
       .as('profile')
