@@ -4,6 +4,33 @@ Plán vytvorený 7. 11. 2026, stav aktualizovaný 9. 11. Prvá fáza je podľa v
 
 **Priebežný stav:** Maksym pripravil základ backendu v `backend/`: AdonisJS 7, PostgreSQL, migrácie zo starter kitu, predvolený session guard a socket konfiguráciu. Overené: tabuľky v PostgreSQL, HTTP 401 pre neprihlásený socket, lint, typová kontrola a build. [Návod spustenia](../backend/README.md) je pripravený. K0 ešte potrebuje Stanislavovo review kontraktu a overenie spustenia na jeho počítači; A1–A9, B1–B9 a spoločné integračné úlohy ostávajú plánované. Existujúce users/token migrácie samy osebe neznamenajú dokončenie A1 ani session loginu A2.
 
+## Aktuálny stav k 1. 12. 2026
+
+Overené podľa kódu a commitov. Odovzdanie **6. 12. o 23:59 v AIS**.
+
+| UC  | Stav                                                                                                                                                                                                                                                              |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1–6 | Hotové na `main` (A1–A5, B1–B3, K1).                                                                                                                                                                                                                              |
+| 7   | Takmer hotové: kurzorová história a `loadOlder` v `MessageList.vue`. Treba overiť podmienky B4 (bez duplicít a poskakovania scrollu, index `(channel_id, id)`).                                                                                                   |
+| 8   | **Nefunguje.** `notifyAboutMessage` v `frontend/src/stores/messages.ts` sa nikde nevolá; používa `Notify` namiesto systémovej notifikácie, chýba App Visibility, režim „všetky správy“ a uloženie `notifyMentionsOnly` na serveri (`PATCH /account/preferences`). |
+| 9   | Hotové na vetve `stanislav/uc9-status` (čaká na PR a merge): `PATCH /account/status`, udalosť `user.status.changed`, offline nedostáva správy ani drafty, po návrate do online sa dotiahnu kanály a zmeškané správy. Migrácia mení predvolený stav na `online`.   |
+| 10  | Hotové (A6).                                                                                                                                                                                                                                                      |
+| 11  | Hotové (B7).                                                                                                                                                                                                                                                      |
+
+**Čaká na merge do `main`:** A7, A8, B7 (vetvy `stanislav/a7-realtime-membership`, `stanislav/a8-cleanup`, `stanislav/b7-typing`, spojené v `demo-konzultacia`) a UC9 (`stanislav/uc9-status`, postavená na `demo-konzultacia`).
+
+**Ďalej v tomto poradí:**
+
+1. UC8 notifikácie – nová vetva z `stanislav/uc9-status` (potrebuje stav DND/offline).
+2. UC7 – overenie infinite scrollu a drobné opravy.
+3. PWA (B8): manifest, ikony, service worker, inštalácia.
+4. Dokumentácia (A9/B9): zadanie, fyzický model so zdôvodnením zmien, diagram architektúry, návrhové rozhodnutia, aspoň 5 screenshotov.
+5. Kompletný prechod UC1–UC11 (F1), `repo.txt`, ZIP overený na čistom checkoute, odovzdanie do AIS (F2, F3).
+
+**Spôsob práce:** backendovú a frontendovú „kostru“ (route, validátor, typy, napojenie, testy) pripraví Claude, jadrové funkcie dostane Stanislav v chate na prepísanie a Claude ich potom skontroluje proti referenčnému riešeniu a testom.
+
+**Známe obmedzenie UC9:** offline používateľ, ktorý otvorí iný kanál, uvidí jeho históriu vrátane nových správ – server zastavuje iba živé doručovanie.
+
 **Kontrolný bod máme vo štvrtok 12. 11. 2026.** Finálne odovzdanie je podľa zadania **6. 12. o 23:59 v AIS**. Pracujeme s rokom 2026 podľa aktuálneho semestra; verejné zadanie uvádza deň a mesiac.
 
 ## Čo presne treba na kontrolný bod

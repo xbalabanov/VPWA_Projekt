@@ -3,7 +3,9 @@
 // Prihlasenie drzi server v session (HttpOnly cookie), store si pamata iba profil.
 import { defineStore } from 'pinia';
 import type { Member, User, UserStatus } from '../types/models';
+import type { UserStatusChangedEvent } from '../types/api';
 import { ApiError, apiRequest, jsonBody } from '../services/api.ts';
+import { disconnectSocket } from '../services/socket.ts';
 import { useChannelsStore } from './channels.ts';
 import { useMessagesStore } from './messages.ts';
 
@@ -122,14 +124,61 @@ export const useUsersStore = defineStore('users', {
       this.users = [];
       this.currentUserId = null;
       useChannelsStore().stopSync();
+      // Socket je overený session cookie – ďalší používateľ dostane nové pripojenie (A7).
+      disconnectSocket();
       useChannelsStore().$reset();
       useMessagesStore().clearSession();
     },
 
     // Zmena stavu prihláseného používateľa (UC 9). Ostatní ho uvidia v zozname členov.
-    setStatus(status: UserStatus): void {
+    // Vráti null pri úspechu, inak text chyby (UserMenu ho ukáže).
+    async setStatus(status: UserStatus): Promise<string | null> {
       const me = this.currentUser;
-      if (me) me.status = status;
+      if (!me) return 'Nie si prihlásený';
+
+      const previous = me.status;
+      if (previous === status) return null;
+
+      try {
+        // Server stav ulozi a vrati moj profil, oznami ho aj ostatnym (user.status.changed)
+        const user = await apiRequest<User>('/account/status', jsonBody('PATCH', { status }));
+        this.rememberUser(user);
+      } catch (error) {
+        return errorText(error);
+      }
+
+      // Z offline do online/DND: pocas offline nam server nic neposielal, dobehneme to
+      if (previous === 'offline') void this.syncAfterOffline();
+      return null;
+    },
+
+    // user.status.changed zo socketu (UC 9): niekto z mojich kanálov alebo ja v inej karte.
+    onStatusChanged(event: UserStatusChangedEvent): void {
+      const user = this.userById(event.userId);
+      // Nepoznáme ho (nie je v načítaných členoch) – stav príde s ním pri načítaní členov.
+      if (!user) return;
+
+      const wasOffline = user.status === 'offline';
+      user.status = event.status;
+
+      // Prepol som sa do online v inej karte – aj táto karta musí dobehnúť zmeškané.
+      if (event.userId === this.currentUserId && wasOffline && event.status !== 'offline') {
+        void this.syncAfterOffline();
+      }
+    },
+
+    // Po návrate z offline: kanály a pozvánky + zmeškané správy aktívneho kanála.
+    // recoverMissed načíta všetky nové stránky od poslednej správy, ktorú máme.
+    async syncAfterOffline(): Promise<void> {
+      const channels = useChannelsStore();
+      await channels.refresh();
+
+      const channelId = channels.activeChannelId;
+      if (channelId === null) return;
+      await useMessagesStore().recoverMissed(
+        channelId,
+        () => channels.activeChannelId === channelId,
+      );
     },
 
     // UC 8: notifikácie iba pre správy, ktoré ma zmieňujú (@nickname).

@@ -29,6 +29,8 @@ router
       .group(() => {
         router.get('profile', [controllers.Profile, 'show'])
         router.post('logout', [controllers.Auth, 'logout'])
+        // Stav online / DND / offline (UC9)
+        router.patch('status', [controllers.Profile, 'updateStatus'])
       })
       .prefix('account')
       .as('profile')
@@ -55,6 +57,11 @@ router
 
         router
           .get('channels/:id/messages', [controllers.Messages, 'index'])
+          .where('id', router.matchers.number())
+
+        // Živé drafty „X píše…“ (UC11, B7)
+        router
+          .put('channels/:id/typing', [controllers.Typing, 'update'])
           .where('id', router.matchers.number())
 
         router
