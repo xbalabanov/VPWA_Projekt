@@ -12,7 +12,9 @@ import db from '@adonisjs/lucid/services/db'
  *   users/:id každému, kto so mnou zdieľa kanál, aj mne (moje ďalšie karty).
  * - offline: server mi nedoručuje nové správy ani drafty (onlineMemberIds).
  *   Po prepnutí do online si klient chýbajúce správy a kanály dotiahne sám.
- * - dnd: správy chodia, iba sa neukazujú notifikácie (rieši frontend, UC8).
+ * - offline: nechodia ani udalosti kanálov, pozvánok a členstva (withoutOffline) –
+ *   „po prepnutí do online sú kanály automaticky aktualizované“, nie počas offline.
+ * - dnd: správy chodia, iba sa neukazujú notifikácie (UC8).
  */
 export default class UserStatusService {
   /**
@@ -51,6 +53,23 @@ export default class UserStatusService {
     } catch (error) {
       logger.error({ err: error, userId: user.id }, 'Nepodarilo sa oznámiť zmenu stavu')
     }
+  }
+
+  /**
+   * Z daných používateľov vráti tých, ktorí nie sú offline (poradie nezáleží).
+   * Používa ChannelEventsService.send pre udalosti kanálov a pozvánok.
+   */
+  static async withoutOffline(userIds: number[]): Promise<number[]> {
+    // whereIn s prazdnym polom by bola zbytocna query
+    if (userIds.length === 0) return []
+
+    const rows = await db
+      .from('users')
+      .whereIn('id', userIds)
+      .whereNot('status', 'offline')
+      .select('id')
+
+    return rows.map((row) => row.id as number)
   }
 
   /**

@@ -50,3 +50,11 @@ export type UserStatus = (typeof USER_STATUSES)[number]
 export const updateStatusValidator = vine.create({
   status: vine.enum(USER_STATUSES),
 })
+
+/**
+ * Nastavenie notifikácií (UC8): PATCH /api/v1/account/preferences { notifyMentionsOnly }.
+ * https://vinejs.dev/docs/types/boolean
+ */
+export const updatePreferencesValidator = vine.create({
+  notifyMentionsOnly: vine.boolean(),
+})

@@ -82,6 +82,27 @@
             <q-toggle :model-value="me.notifyMentionsOnly" @update:model-value="setMentionsOnly" />
           </q-item-section>
         </q-item>
+
+        <!-- Systémové notifikácie musí povoliť prehliadač. Žiadosť smie prísť iba po kliknutí
+        používateľa (Firefox/Safari inak žiadosť ignorujú), preto samostatná položka. -->
+        <q-item v-if="permission === 'default'" clickable @click="askPermission">
+          <q-item-section avatar>
+            <q-icon name="notifications_active" size="18px" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>Povoliť notifikácie</q-item-label>
+            <q-item-label caption>Prehliadač sa opýta na povolenie</q-item-label>
+          </q-item-section>
+        </q-item>
+        <q-item v-else-if="permission === 'denied'">
+          <q-item-section avatar>
+            <q-icon name="notifications_off" size="18px" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>Notifikácie sú zablokované</q-item-label>
+            <q-item-label caption>Povoľ ich v nastaveniach stránky v prehliadači</q-item-label>
+          </q-item-section>
+        </q-item>
       </q-list>
     </q-menu>
   </q-btn>
@@ -94,6 +115,13 @@ import { Notify } from 'quasar';
 import { useUsersStore } from '../stores/users';
 import type { User, UserStatus } from '../types/models';
 import { avatarHue, initials } from '../utils/avatar';
+
+// Stav povolenia systémových notifikácií; 'unsupported' = prehliadač Notification API nemá.
+type PermissionState = NotificationPermission | 'unsupported';
+
+function currentPermission(): PermissionState {
+  return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
+}
 
 // Stavy podľa UC 9 a čo pre používateľa znamenajú. value = čo sa ukladá (UserStatus),
 // label = čo sa zobrazí, hint = vysvetlenie pod ním.
@@ -110,6 +138,8 @@ export default defineComponent({
   data() {
     return {
       statusOptions: STATUS_OPTIONS,
+      // Notification.permission nie je reaktívne, kópiu po zmene prepíšeme sami.
+      permission: currentPermission(),
     };
   },
 
@@ -138,9 +168,16 @@ export default defineComponent({
       if (error) Notify.create({ type: 'negative', message: error });
     },
 
-    // Volá ju toggle s novou hodnotou; zmena ide cez akciu users store.
-    setMentionsOnly(value: boolean): void {
-      this.usersStore.setNotifyMentionsOnly(value);
+    // Volá ju toggle s novou hodnotou; nastavenie sa uloží na serveri (UC 8).
+    async setMentionsOnly(value: boolean): Promise<void> {
+      const error = await this.usersStore.setNotifyMentionsOnly(value);
+      if (error) Notify.create({ type: 'negative', message: error });
+    },
+
+    // https://developer.mozilla.org/en-US/docs/Web/API/Notification/requestPermission_static
+    async askPermission(): Promise<void> {
+      if (typeof Notification === 'undefined') return;
+      this.permission = await Notification.requestPermission();
     },
   },
 });
