@@ -51,9 +51,6 @@ const STATUS_LABELS: Record<UserStatus, string> = {
   offline: 'Offline',
 };
 
-// poradie v zozname: online navrchu, offline naspodku
-const STATUS_ORDER: Record<UserStatus, number> = { online: 0, dnd: 1, offline: 2 };
-
 export default defineComponent({
   name: 'MembersList',
 
@@ -64,7 +61,8 @@ export default defineComponent({
       return this.channelsStore.activeChannel?.adminId ?? null;
     },
 
-    //clenovia aktivneho kanala, zoradeni podla stavu, potom podla abecedy
+    // Členovia aktívneho kanála: správca navrchu, ostatní podľa abecedy.
+    // Podľa stavu netriedime – pri zmene stavu by člen v zozname poskočil (stav ukazuje bodka).
     members(): User[] {
       const channelId = this.channelsStore.activeChannelId;
       if (channelId === null) return [];
@@ -75,7 +73,8 @@ export default defineComponent({
         .filter((u): u is User => u !== undefined)
         .sort(
           (a, b) =>
-            STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.nickName.localeCompare(b.nickName),
+            Number(b.id === this.adminId) - Number(a.id === this.adminId) ||
+            a.nickName.localeCompare(b.nickName),
         );
     },
   },
