@@ -433,6 +433,18 @@ export default defineComponent({
   opacity: 0;
   transform: translateY(4px);
 }
+
+/* Tlačidlo odoslania sa nikdy nezmenší ani ho lišta nevytlačí z rámika. */
+.command-send {
+  flex-shrink: 0;
+}
+/* Telefón: nie je tam fyzická klávesnica, nápovedy klávesov skryjeme. */
+@media (max-width: 599px) {
+  .composer-hint {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .command-note-enter-active,
   .command-note-leave-active {
