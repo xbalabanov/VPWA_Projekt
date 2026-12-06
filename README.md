@@ -20,6 +20,10 @@ npm install
 npm run dev
 ```
 
+Frontend musí bežať na porte **9000**. Socket na backende prijíma spojenia iba z neho. Ak je 9000 obsadený, Quasar sa potichu presunie na 9001 a ďalšie porty: appka sa načíta, ale správy sa nebudú synchronizovať v reálnom čase. Pred spustením preto ukonči iné bežiace `quasar dev`.
+
+PWA režim štandardne beží na porte 9200, preto ho spúšťaj s portom 9000: `npx quasar dev -m pwa --port 9000`.
+
 Testovací účet prototypu: `ed@example.com` / `123456`. Tento účet sa zatiaľ nevytvára v PostgreSQL.
 
 Backend sa spúšťa samostatne podľa [návodu v backend/README.md](backend/README.md). Frontend a backend ešte nie sú prepojené.
