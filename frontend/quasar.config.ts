@@ -95,6 +95,9 @@ export default defineConfig((/* ctx */) => {
         // Tmavý režim podľa nastavenia systému; používateľ ho môže prepnúť v hlavičke.
         // https://v2.quasar.dev/quasar-plugins/dark
         dark: 'auto',
+        // Notifikácie (Notify) hore v strede, kde ich po prihlásení hneď vidno.
+        // https://v2.quasar.dev/quasar-plugins/notify#setting-defaults
+        notify: { position: 'top', timeout: 3500, progress: true },
       },
 
       // iconSet: 'material-icons', // Quasar icon set

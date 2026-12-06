@@ -9,47 +9,82 @@
 // svetlá/tmavá a kontrast textu (WCAG AA). https://oklch.com
 // Neutrálne farby sú jemne zafarbené do odtieňa akcentu (160 = zelená).
 
-:root {
-  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+// Písmo Inter (variabilné, 100–900) je priamo v repozitári, aby fungovalo aj offline (PWA)
+// a bez ďalšej závislosti v package.json. Zdroj: @fontsource-variable/inter 5.3.0, licencia
+// SIL OFL 1.1 (css/fonts/OFL.txt). https://fontsource.org/fonts/inter
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
-  // Vrstvy od najhlbšej: bočný panel (sidebar) -> plocha so správami (bg) -> vyvýšené
-  // prvky (surface: príkazový riadok, aktívny kanál, menu). Rozdiel svetlosti dáva hĺbku.
-  --bg: oklch(0.99 0.003 160); // plocha so správami
-  --sidebar: oklch(0.955 0.008 160); // bočné panely
-  --surface: oklch(0.997 0.002 160); // vstupné pole, karty
-  --hover: oklch(0.94 0.008 160);
-  --border: oklch(0.895 0.009 160);
+// Svetlá téma podľa návrhu docs/design/DESIGN.md (hodnoty v hex presne z návrhu).
+:root {
+  --font-ui:
+    'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  // Vrstvy: plocha so správami (bg) -> pravý panel členov (sidebar) -> vyvýšené prvky
+  // (surface: pole na písanie, karty, menu). Ľavý panel je tmavozelený, jeho tokeny
+  // sú nižšie v .side-dark.
+  --bg: #fcfcfb; // plocha so správami
+  --sidebar: #f3f6f4; // pravý panel členov
+  --surface: #ffffff; // vstupné pole, karty
+  --hover: #eef2ef;
+  --border: #e3e8e5;
 
   // Tiene iba pre prvky, ktoré naozaj ležia nad stránkou (menu, dialógy, notifikácie).
-  // Ploché časti (panely, aktívny kanál, príkazový riadok) majú len rámik.
-  --shadow-sm: 0 1px 2px oklch(0.25 0.02 160 / 0.07), 0 0 0 1px oklch(0.25 0.02 160 / 0.03);
-  --shadow-md: 0 6px 20px -6px oklch(0.25 0.03 160 / 0.16), 0 1px 3px oklch(0.25 0.02 160 / 0.06);
+  --shadow-sm: 0 1px 2px rgb(27 36 32 / 0.06), 0 0 0 1px rgb(27 36 32 / 0.03);
+  --shadow-md: 0 12px 32px -12px rgb(27 36 32 / 0.18), 0 2px 6px rgb(27 36 32 / 0.06);
 
-  --radius-sm: 6px;
-  --radius: 10px;
+  --radius-sm: 10px; // tlačidlá, položky
+  --radius: 12px; // polia, karty
+  --radius-lg: 14px; // pole na písanie, dialógy
 
-  --text: oklch(0.24 0.015 160);
-  --text-muted: oklch(0.47 0.015 160); // kontrast ~6:1 na --bg
-  --text-subtle: oklch(0.54 0.012 160); // kontrast ~4.6:1 na --bg (AA)
+  --text: #1b2420;
+  --text-muted: #5b6760; // kontrast ~5.9:1 na --bg
+  --text-subtle: #66726b; // kontrast ~4.9:1 na --bg (AA)
 
-  --accent: oklch(0.5 0.1 160); // aktívny kanál, primárne akcie, online
-  --accent-soft: oklch(0.92 0.04 160);
-  --on-accent: oklch(0.99 0.005 160);
+  --accent: #2f7a52; // tlačidlá, odoslať, rámik aktívneho poľa
+  --accent-soft: #e4f1e9; // ikona kanála, štítok Správca, @zmienka
+  --accent-soft-text: #1f5c3b;
+  --on-accent: #ffffff;
 
-  --invite: oklch(0.5 0.13 250); // pozvánka do kanála
-  --invite-soft: oklch(0.93 0.035 250);
+  --invite: #2f7a52; // pozvánka do kanála (rovnaký akcent)
+  --invite-soft: #e4f1e9;
 
-  --mention-bg: oklch(0.95 0.05 85); // správa adresovaná mne (@nickname)
-  --mention-text: oklch(0.45 0.1 70);
+  --badge: #f2b84b; // počet (napr. pozvánok)
+  --on-badge: #3a2800;
 
-  --online: oklch(0.6 0.13 155);
-  --dnd: oklch(0.62 0.17 35);
-  --offline: oklch(0.7 0.01 160);
+  --mention-bg: #fff6df; // správa adresovaná mne (@nickname)
+  --mention-text: #7a5400;
 
-  --focus: oklch(0.55 0.12 160);
+  --new-divider: #b23b1e; // čiara "Nové správy"
 
-  --danger: oklch(0.52 0.18 27); // chyby (príkazový riadok, formuláre)
-  --danger-soft: oklch(0.95 0.03 27);
+  --online: #2e9e5b;
+  --dnd: #d9662f;
+  --offline: #8a948e;
+
+  --focus: #2f7a52;
+
+  --danger: #b4322c; // chyby (príkazový riadok, formuláre)
+  --danger-soft: #fbeceb;
 
   // Quasar komponenty (color="primary", "negative", tmavé panely) čítajú tieto premenné.
   --q-primary: var(--accent);
@@ -73,7 +108,12 @@ body.body--dark {
 
   --accent: oklch(0.74 0.11 160);
   --accent-soft: oklch(0.3 0.04 160);
+  --accent-soft-text: oklch(0.86 0.08 160);
   --on-accent: oklch(0.18 0.02 160);
+
+  --badge: oklch(0.8 0.13 80);
+  --on-badge: oklch(0.25 0.05 70);
+  --new-divider: oklch(0.72 0.14 35);
 
   --invite: oklch(0.76 0.1 250);
   --invite-soft: oklch(0.3 0.05 250);
@@ -90,15 +130,45 @@ body.body--dark {
   --danger: oklch(0.75 0.14 27);
   --danger-soft: oklch(0.29 0.06 27);
 
-  --q-dark: var(--sidebar);
+  --q-dark: var(--surface);
   --q-dark-page: var(--bg);
+}
+
+// Tmavozelený ľavý panel (a ľavá polovica prihlásenia). Prepisuje tie isté tokeny len
+// vo vnútri panela, takže ChannelList a UserMenu nemusia poznať dve sady farieb.
+// Menu a dialógy z panela sa vykresľujú do <body>, preto ostávajú svetlé.
+.side-dark {
+  --sidebar: #1c3a2b;
+  --surface: #264b38; // vyvýšené prvky v paneli (profil, karta pozvánky)
+  --hover: #234433;
+  --border: #2f5642;
+  --text: #ffffff;
+  --text-muted: #d3e3da; // názvy kanálov
+  --text-subtle: #9db8a9; // nadpisy sekcií
+  --accent: #ffffff;
+  --accent-soft: #2f5642;
+  --on-accent: #1b2420;
+  --side-active-bg: #fcfcfb; // aktívny kanál = biela pilulka
+  --side-active-text: #1b2420;
+  --focus: #9db8a9;
+
+  background: var(--sidebar);
+  color: var(--text);
+}
+body.body--dark .side-dark {
+  --sidebar: #11231a;
+  --surface: #1a3326;
+  --hover: #182e22;
+  --border: #24402f;
+  --side-active-bg: #2a4d3a;
+  --side-active-text: #ffffff;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
-  font-size: 0.875rem;
+  font-size: 0.9375rem; // 15 px podľa návrhu
   -webkit-font-smoothing: antialiased;
 }
 
@@ -130,10 +200,15 @@ kbd {
 }
 
 // Avatar s farbou odvodenou od id používateľa (premenná --hue v style atribúte).
+// Tvar podľa návrhu: zaoblený štvorec (radius 10 pri 40 px), nie kruh.
 .user-avatar {
-  background: oklch(0.88 0.06 var(--hue));
+  background: oklch(0.9 0.05 var(--hue));
   color: oklch(0.34 0.08 var(--hue));
-  font-weight: 600;
+  font-weight: 650;
+}
+.user-avatar,
+.user-avatar .q-avatar__content {
+  border-radius: 26%;
 }
 
 body.body--dark .user-avatar {
@@ -261,31 +336,61 @@ body.body--dark .user-avatar {
   font-weight: 500;
 }
 
-// Notifikácie (Notify): plocha s rámikom a tieňom namiesto plnej farby.
-// Typ (úspech/chyba) nesie farba celého rámika a ikony, nie bočný pásik.
-.q-notification {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface) !important; // Quasar nastaví bg-* triedu podľa color
-  box-shadow: var(--shadow-md);
-  color: var(--text) !important;
+// Notifikácie (Notify): hore v strede (quasar.config.ts), plná farba podľa typu, aby boli
+// výrazné: úspech zelený, chyba červená, ostatné tmavé. Ikonu pridáva volanie notify().
+.q-notifications__list--top {
+  padding-top: 12px;
 }
-.q-notification .q-notification__icon {
-  color: var(--accent);
+.q-notification {
+  min-width: min(360px, calc(100vw - 32px));
+  max-width: 520px;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--text) !important; // Quasar nastaví bg-* triedu podľa color
+  box-shadow:
+    0 16px 40px -12px rgb(0 0 0 / 0.35),
+    0 2px 8px rgb(0 0 0 / 0.12);
+  color: var(--bg) !important;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.q-notification__icon {
+  margin-right: 12px;
+  font-size: 22px;
 }
 .q-notification.bg-positive {
-  border-color: color-mix(in oklch, var(--accent) 45%, var(--border));
+  background: #2f7a52 !important;
+  color: #ffffff !important;
 }
 .q-notification.bg-negative {
-  border-color: color-mix(in oklch, var(--danger) 50%, var(--border));
-  color: var(--danger) !important;
+  background: #b4322c !important;
+  color: #ffffff !important;
 }
-.q-notification.bg-negative .q-notification__icon {
-  color: var(--danger);
+.q-notification.bg-warning {
+  background: #f2b84b !important;
+  color: #3a2800 !important;
 }
 .q-notification__caption {
-  color: var(--text-muted);
-  opacity: 1;
+  color: inherit;
+  font-weight: 500;
+  opacity: 0.85;
+}
+// Pásik "progress" (koľko ešte ostáva) jemne v bielej.
+.q-notification__progress {
+  opacity: 0.35;
+}
+
+// iPhone (Safari) priblíži stránku, keď má pole písmo menšie ako 16 px. Na dotykových
+// zariadeniach preto dáme poliam 16 px – priblíženie sa nespustí a používateľ môže stránku
+// stále sám zväčšiť (nezakazujeme zoom vo viewporte, kvôli prístupnosti).
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  .q-field__native,
+  .q-field__input {
+    font-size: 16px !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

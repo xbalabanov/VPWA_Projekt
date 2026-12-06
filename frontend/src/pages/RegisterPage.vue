@@ -15,7 +15,6 @@
           label="Meno"
           outlined
           lazy-rules
-          dense
           :rules="[(val) => !!val.trim() || 'Zadaj meno']"
         />
 
@@ -24,7 +23,6 @@
           label="Priezvisko"
           outlined
           lazy-rules
-          dense
           :rules="[(val) => !!val.trim() || 'Zadaj priezvisko']"
         />
       </div>
@@ -34,7 +32,6 @@
         label="Nick"
         outlined
         lazy-rules
-        dense
         :rules="[
           (val) => !!val || 'Zadaj nick',
           // bez medzier a @, aby neskôr fungovalo @nickname aj /invite nickName
@@ -48,7 +45,6 @@
         type="email"
         outlined
         lazy-rules
-        dense
         :rules="[
           (val) => !!val || 'Zadaj email',
           (val) => val.includes('@') || 'Email musí obsahovať @',
@@ -61,7 +57,6 @@
         type="password"
         outlined
         lazy-rules
-        dense
         :rules="[(val) => val.length >= 6 || 'Aspoň 6 znakov']"
       />
 
@@ -71,7 +66,6 @@
         type="password"
         outlined
         lazy-rules
-        dense
         :rules="[(val) => val === password || 'Heslá sa nezhodujú']"
       />
 
@@ -135,11 +129,11 @@ export default defineComponent({
       this.loading = false;
 
       if (error) {
-        this.$q.notify({ message: error, color: 'negative' });
+        this.$q.notify({ message: error, color: 'negative', icon: 'error_outline' });
         return;
       }
 
-      this.$q.notify({ message: 'Účet vytvorený', color: 'positive' });
+      this.$q.notify({ message: 'Účet vytvorený', color: 'positive', icon: 'check_circle' });
       void this.$router.push('/');
     },
   },

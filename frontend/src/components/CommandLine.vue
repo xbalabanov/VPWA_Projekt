@@ -7,20 +7,29 @@
     <TypingIndicator />
     <!-- Návrhy (dopĺňanie). mousedown.prevent namiesto click: klik by políčku zobral fokus
      a kurzor by z neho zmizol. role/aria-selected = prístupnosť pre čítačky obrazovky. -->
-    <ul v-if="suggestions.length" class="command-suggestions" role="listbox" aria-label="Návrhy">
-      <li
-        v-for="(suggestion, index) in suggestions"
-        :key="suggestion.key"
-        class="command-suggestion"
-        :class="{ 'command-suggestion--active': index === activeSuggestion }"
-        role="option"
-        :aria-selected="index === activeSuggestion"
-        @mouseenter="activeSuggestion = index"
-        @mousedown.prevent="pickSuggestion(index)"
-      >
-        <code>{{ suggestion.label }}</code>
-      </li>
-    </ul>
+    <div v-if="suggestions.length" class="command-suggestions">
+      <div class="command-suggestions-head" aria-hidden="true">{{ suggestionsTitle }}</div>
+      <ul class="command-suggestions-list" role="listbox" aria-label="Návrhy">
+        <li
+          v-for="(suggestion, index) in suggestions"
+          :key="suggestion.key"
+          class="command-suggestion"
+          :class="{ 'command-suggestion--active': index === activeSuggestion }"
+          role="option"
+          :aria-selected="index === activeSuggestion"
+          @mouseenter="activeSuggestion = index"
+          @mousedown.prevent="pickSuggestion(index)"
+        >
+          <code>{{ suggestion.label }}</code>
+          <span v-if="suggestion.description" class="command-suggestion-desc">{{
+            suggestion.description
+          }}</span>
+        </li>
+      </ul>
+      <div class="command-suggestions-foot" aria-hidden="true">
+        <span>↑↓ vybrať</span><span>Tab doplniť</span><span>Enter použiť</span>
+      </div>
+    </div>
 
     <!-- Nad políčkom chyba (po Enteri) alebo šedá nápoveda syntaxe (počas písania); chyba má prednosť.
      Rôzne key = Vue ich berie ako dva elementy, inak by sa animácia nespustila. -->
@@ -84,7 +93,19 @@ interface Suggestion {
   key: string; // unikátny kľúč pre v-for
   label: string; // čo sa zobrazí v zozname
   text: string; // celý nový obsah políčka po výbere
+  description?: string; // krátky popis (len pri príkazoch)
 }
+
+// Popisy príkazov v zozname návrhov (len text pre používateľa, správanie je v commandHandlers).
+const COMMAND_DESCRIPTIONS: Record<CommandName, string> = {
+  join: 'pripojiť sa ku kanálu alebo ho vytvoriť',
+  invite: 'pozvať používateľa do kanála',
+  revoke: 'odobrať používateľa zo súkromného kanála',
+  kick: 'hlasovať za vyhodenie člena',
+  cancel: 'opustiť kanál',
+  quit: 'zrušiť kanál (len správca)',
+  list: 'zobraziť členov kanála',
+};
 
 // Najviac 8 návrhov, aby zoznam nezakryl obrazovku.
 const MAX_SUGGESTIONS = 8;
@@ -110,9 +131,7 @@ export default defineComponent({
     // Placeholder pomenuje kanál, kam správa pôjde.
     placeholder(): string {
       const channel = this.channelsStore.activeChannel;
-      return channel
-        ? `Správa do #${channel.name}, alebo / pre príkazy`
-        : 'Napíš /join nazovKanala';
+      return channel ? `Správa do #${channel.name}` : 'Napíš /join nazovKanala';
     },
 
     // parsed.command je len pri známom príkaze, takže pri "/inv" (nedopísané) nápoveda nie je.
@@ -130,6 +149,11 @@ export default defineComponent({
         this.mentionSuggestions() ??
         [];
       return list.slice(0, MAX_SUGGESTIONS);
+    },
+
+    // Nadpis zoznamu návrhov: príkazy, alebo ľudia (pri @ a argumente príkazu).
+    suggestionsTitle(): string {
+      return /^\/\S*$/.test(this.text) ? 'Príkazy' : 'Členovia';
     },
   },
 
@@ -162,6 +186,7 @@ export default defineComponent({
         key: name,
         label: commandUsage(name),
         text: `/${name} `,
+        description: COMMAND_DESCRIPTIONS[name],
       }));
     },
 
@@ -305,13 +330,14 @@ export default defineComponent({
 
 <style scoped>
 .command-line {
-  padding: 4px 16px 14px;
+  position: relative;
+  padding: 4px 28px 20px;
 }
 
-/* Box: plocha s rámikom (bez tieňa); pri písaní rámik v akcente + jemný prstenec. */
+/* Box: biela karta s rámikom; pri písaní zelený rámik + jemná zelená žiara (návrh). */
 .composer-box {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--surface);
   transition:
     border-color 150ms cubic-bezier(0.25, 1, 0.5, 1),
@@ -319,17 +345,17 @@ export default defineComponent({
 }
 .composer-box:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 15%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 /* Chyba: červený rámik, aj keď je políčko vo fokuse (pravidlo je až za :focus-within). */
 .composer-box--error,
 .composer-box--error:focus-within {
   border-color: var(--danger);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--danger) 15%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
 .command-input {
-  padding: 4px 14px 0;
+  padding: 8px 18px 0;
 }
 .command-input :deep(.q-field__native) {
   color: var(--text);
@@ -345,30 +371,28 @@ export default defineComponent({
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 2px 8px 8px 14px;
+  padding: 4px 10px 10px 18px;
 }
 .composer-hint {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: var(--text-subtle);
-  font-size: 0.71875rem;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
+/* Odoslať: zelený zaoblený štvorec so šípkou; kým je pole prázdne, je stlmený. */
 .command-send {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-sm);
-  background: var(--hover);
-  color: var(--text-subtle);
-  transition:
-    background-color 150ms cubic-bezier(0.25, 1, 0.5, 1),
-    color 150ms cubic-bezier(0.25, 1, 0.5, 1);
-}
-/* Keď je čo poslať, tlačidlo dostane akcent. */
-.command-send--ready {
   background: var(--accent);
   color: var(--on-accent);
+  opacity: 0.45;
+  transition: opacity 150ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.command-send--ready {
+  opacity: 1;
 }
 
 /* Hláška nad políčkom: chyba (červená) alebo nápoveda syntaxe príkazu (šedá). */
@@ -377,8 +401,8 @@ export default defineComponent({
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
   font-size: 0.8125rem;
 }
 .command-note--error {
@@ -392,32 +416,68 @@ export default defineComponent({
   color: var(--text-muted);
 }
 .command-note code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
 }
 
-/* Zoznam návrhov príkazov nad políčkom. */
+/* Zoznam návrhov: plávajúce menu nad políčkom (nadpis, riadky príkaz + popis, päta). */
 .command-suggestions {
-  margin: 0 0 8px;
-  padding: 4px;
-  list-style: none;
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 28px;
+  z-index: 10;
+  width: min(520px, calc(100% - 56px));
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-md);
 }
-.command-suggestion {
-  padding: 6px 10px;
-  border-radius: 6px;
+.command-suggestions-head {
+  padding: 14px 16px 6px;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.command-suggestions-list {
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+.command-suggestion {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .command-suggestion--active {
   background: var(--accent-soft);
-  color: var(--text);
 }
 .command-suggestion code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.command-suggestion--active code {
+  color: var(--accent-soft-text);
+}
+.command-suggestion-desc {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.command-suggestions-foot {
+  display: flex;
+  gap: 16px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 
 /* Animácia objavenia/zmiznutia hlášky (<Transition name="command-note">).
@@ -438,9 +498,39 @@ export default defineComponent({
 .command-send {
   flex-shrink: 0;
 }
-/* Telefón: nie je tam fyzická klávesnica, nápovedy klávesov skryjeme. */
+/* Telefón (návrh "Chat – mobil"): jedna zaoblená pilulka, pole a okrúhle tlačidlo v rade,
+   bez nápovedy klávesov (nie je tam fyzická klávesnica). */
 @media (max-width: 599px) {
-  .composer-hint {
+  .command-line {
+    padding: 4px 12px 12px;
+  }
+  .composer-box {
+    display: flex;
+    align-items: center;
+    border-radius: 999px;
+  }
+  .command-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 4px 0 20px;
+  }
+  .composer-toolbar {
+    padding: 6px;
+  }
+  .composer-hint,
+  .composer-toolbar .q-space {
+    display: none;
+  }
+  .command-send {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .command-suggestions {
+    left: 12px;
+    width: calc(100% - 24px);
+  }
+  .command-suggestion-desc {
     display: none;
   }
 }
