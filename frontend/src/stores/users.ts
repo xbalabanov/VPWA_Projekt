@@ -2,6 +2,7 @@
 // prihlasenie, registracia a odhlasenie cez backend (UC1), stav a notifikacie (UC 8, 9)
 // Prihlasenie drzi server v session (HttpOnly cookie), store si pamata iba profil.
 import { defineStore } from 'pinia';
+import { Notify } from 'quasar';
 import type { Member, User, UserStatus } from '../types/models';
 import type { UserStatusChangedEvent } from '../types/api';
 import { ApiError, apiRequest, jsonBody } from '../services/api.ts';
@@ -24,6 +25,10 @@ export interface RegisterData {
   password: string;
   passwordConfirmation: string;
 }
+
+// Posledný profil v localStorage: keď je appka (PWA) offline, nechá ma prihláseného.
+// Session aj tak overí server, keď bude znova dostupný.
+const PROFILE_KEY = 'vpwa:profile';
 
 // Text chyby pre používateľa. Server posiela slovenské hlášky validácie.
 function errorText(error: unknown): string {
@@ -69,6 +74,11 @@ export const useUsersStore = defineStore('users', {
     setCurrentUser(user: User): void {
       this.rememberUser(user);
       this.currentUserId = user.id;
+      try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(user));
+      } catch {
+        // localStorage nedostupný – offline režim len nebude fungovať
+      }
       // Po prihlásení načítame kanály a pozvánky a začneme ich priebežne obnovovať.
       useChannelsStore().startSync();
     },
@@ -78,9 +88,20 @@ export const useUsersStore = defineStore('users', {
     async fetchProfile(): Promise<void> {
       try {
         this.setCurrentUser(await apiRequest<User>('/account/profile'));
-      } catch {
-        // 401 alebo nedostupný server -> nie sme prihlásení
-        this.currentUserId = null;
+      } catch (error) {
+        const cached = localStorage.getItem(PROFILE_KEY);
+        if (error instanceof ApiError || !cached) {
+          // Server odpovedal (401 = session neplatí) -> nie sme prihlásení
+          this.currentUserId = null;
+        } else {
+          // Sieť/server nedostupný: ostaneme prihlásení s posledným profilom, sync nespúšťame.
+          const user = JSON.parse(cached) as User;
+          this.rememberUser(user);
+          this.currentUserId = user.id;
+          Notify.create({ type: 'warning', message: 'Si offline – server je nedostupný' });
+          // Po návrate siete overíme session a spustíme sync (setCurrentUser).
+          window.addEventListener('online', () => void this.fetchProfile(), { once: true });
+        }
       }
       this.profileLoaded = true;
     },
@@ -123,6 +144,7 @@ export const useUsersStore = defineStore('users', {
     clearLocalData(): void {
       this.users = [];
       this.currentUserId = null;
+      localStorage.removeItem(PROFILE_KEY);
       useChannelsStore().stopSync();
       // Socket je overený session cookie – ďalší používateľ dostane nové pripojenie (A7).
       disconnectSocket();
