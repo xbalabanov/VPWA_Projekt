@@ -9,8 +9,8 @@
     <!-- Prvá správa skupiny má avatar; --hue je odtieň farby odvodený z id autora (pozri .user-avatar v app.scss). -->
     <q-avatar
       v-if="!compact"
-      size="36px"
-      font-size="13px"
+      size="40px"
+      font-size="14px"
       class="user-avatar"
       :style="{ '--hue': avatarHue(message.authorId) }"
     >
@@ -128,13 +128,12 @@ export default defineComponent({
 </script>
 
 <style scoped>
+/* Správa ide cez celú šírku (bez zaoblenia), aby podklad zmienky vyplnil celý riadok. */
 .message {
   display: flex;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 6px 12px 4px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  gap: 14px;
+  margin-top: 10px;
+  padding: 8px 28px 6px;
   transition: background-color 150ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 .message:hover {
@@ -147,36 +146,36 @@ export default defineComponent({
 .message-meta {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 10px;
 }
 .message-author {
-  font-size: 0.875rem;
-  font-weight: 650;
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
 .message-time {
-  color: var(--text-subtle);
-  font-size: 0.71875rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
 }
 .message-text {
   max-width: 72ch;
-  margin: 0;
+  margin: 2px 0 0;
   font-size: 0.9375rem;
-  line-height: 1.5;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
 /* Pokračovanie skupiny: tesne pod predošlou správou. */
 .message--compact {
   margin-top: 0;
-  padding-top: 1px;
-  padding-bottom: 1px;
+  padding-top: 2px;
+  padding-bottom: 2px;
 }
 
-/* Prázdne miesto namiesto avatara (rovnaká šírka 36px). Čas je skrytý, kým nie je hover. */
+/* Prázdne miesto namiesto avatara (rovnaká šírka 40px). Čas je skrytý, kým nie je hover. */
 .message-gutter-time {
-  width: 36px;
+  width: 40px;
   flex-shrink: 0;
-  padding-top: 3px;
+  padding-top: 4px;
   color: var(--text-subtle);
   font-size: 0.6875rem;
   text-align: center;
@@ -186,43 +185,42 @@ export default defineComponent({
   visibility: visible;
 }
 
-/* Moje správy: len jemné podfarbenie celého riadku (bez bočného pásika). */
+/* Moje správy: len veľmi jemné podfarbenie celého riadku. */
 .message--own {
-  background: color-mix(in oklch, var(--accent-soft) 35%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 30%, transparent);
 }
 
-/* Zmienka @nickname v texte: moja vo farbe zmienok, cudzia v akcente, obe ako štítok. */
+/* Zmienka @nickname v texte: zelený štítok (návrh: #E4F1E9 / #1F5C3B). */
 .mention {
-  padding: 0 3px;
-  border-radius: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-soft-text);
   font-weight: 600;
 }
+/* Moja zmienka: rovnaký zelený štítok, len výraznejší (riadok už má teplý podklad). */
 .mention--me {
-  background: color-mix(in oklch, var(--mention-text) 18%, transparent);
-  color: var(--mention-text);
+  font-weight: 700;
 }
 
-/* Celá správa adresovaná mne (UC 6): teplé pozadie a jemný rámik, aby sa nedala prehliadnuť. */
+/* Celá správa adresovaná mne (UC 6): teplý podklad cez celý riadok. */
 .message--mention {
-  border-color: color-mix(in oklch, var(--mention-text) 25%, transparent);
   background: var(--mention-bg);
 }
 
 /* :hover pravidlá sú za základnými, pri rovnakej špecificite vyhrá neskoršie. */
 .message--own:hover {
-  background: color-mix(in oklch, var(--accent-soft) 60%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
 }
 .message--mention:hover {
-  background: color-mix(in oklch, var(--mention-bg) 85%, var(--mention-text));
+  background: color-mix(in srgb, var(--mention-bg) 88%, var(--mention-text));
 }
 
 @media (max-width: 599px) {
   .message {
-    gap: 10px;
-    padding-right: 8px;
-    padding-left: 8px;
+    gap: 12px;
+    padding-right: 16px;
+    padding-left: 16px;
   }
 }
 </style>

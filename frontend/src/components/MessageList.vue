@@ -21,7 +21,7 @@
     </div>
 
     <div v-else-if="!channelMessages.length" class="empty-state">
-      <q-icon :name="channelsStore.activeChannel.isPrivate ? 'lock' : 'tag'" size="40px" />
+      <q-icon :name="channelsStore.activeChannel.isPrivate ? 'lock_outline' : 'tag'" size="40px" />
       <div class="empty-title">Zatiaľ žiadne správy</div>
     </div>
 
@@ -44,16 +44,16 @@
 
       <!-- Začiatok histórie: úvod kanála, ako keď otvoríš nový kanál v Slacku. -->
       <li v-else-if="!hasMore" class="channel-intro">
-        <div class="channel-intro-icon">
-          <q-icon :name="channelsStore.activeChannel.isPrivate ? 'lock' : 'tag'" size="22px" />
-        </div>
-        <h2 class="channel-intro-title">{{ channelsStore.activeChannel.name }}</h2>
+        <h2 class="channel-intro-title">#{{ channelsStore.activeChannel.name }}</h2>
         <p class="channel-intro-text">
-          Toto je úplný začiatok
+          Toto je začiatok
           {{ channelsStore.activeChannel.isPrivate ? 'súkromného' : 'verejného' }} kanála
           <strong>#{{ channelsStore.activeChannel.name }}</strong
           >. Vytvoril ho <strong>{{ adminNick }}</strong
           >.
+          <template v-if="channelsStore.activeChannel.isPrivate">
+            Do kanála môžeš pozvať ďalších cez <code>/invite meno</code>.
+          </template>
         </p>
       </li>
       <!-- Pre každú správu: voliteľný oddeľovač dňa + samotná správa.
@@ -292,7 +292,7 @@ export default defineComponent({
   width: 100%;
   /* margin-top: auto odsunie pri málo správach zoznam dole k príkazovému riadku. */
   margin: auto 0 0;
-  padding: 24px 16px 8px;
+  padding: 32px 0 12px;
   list-style: none;
 }
 
@@ -326,9 +326,9 @@ export default defineComponent({
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 24px 8px 6px;
-  color: var(--text-muted);
-  font-size: 0.75rem;
+  margin: 28px 28px 10px;
+  color: var(--text);
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .day-divider::before,
@@ -338,32 +338,22 @@ export default defineComponent({
   border-top: 1px solid var(--border);
 }
 .day-divider span {
-  padding: 2px 12px;
+  padding: 4px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
 }
 
-/* Úvod kanála na začiatku histórie. */
+/* Úvod kanála na začiatku histórie: veľký #názov a jedna veta pod ním. */
 .channel-intro {
-  padding: 8px 8px 16px;
-}
-.channel-intro-icon {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  margin-bottom: 12px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  padding: 8px 28px 12px;
 }
 .channel-intro-title {
-  margin: 0 0 4px;
-  font-size: 1.5rem;
+  margin: 0 0 8px;
+  font-size: 1.75rem;
   font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 .channel-intro-text {
   max-width: 60ch;
@@ -373,12 +363,28 @@ export default defineComponent({
 }
 .channel-intro-text strong {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 700;
+}
+.channel-intro-text code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--hover);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.875em;
 }
 
 @media (max-width: 599px) {
   .message-list {
-    padding: 12px 8px 8px;
+    padding: 16px 0 8px;
+  }
+  .channel-intro {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+  .day-divider {
+    margin-right: 16px;
+    margin-left: 16px;
   }
 }
 

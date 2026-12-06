@@ -6,30 +6,31 @@
     <template v-if="channelsStore.myInvitations.length">
       <div class="section-head">
         <span>Pozvánky</span>
-        <span class="section-count tabular">{{ channelsStore.myInvitations.length }}</span>
+        <span class="section-count section-count--badge tabular">{{
+          channelsStore.myInvitations.length
+        }}</span>
       </div>
       <div
         v-for="invitation in channelsStore.myInvitations"
         :key="'inv-' + invitation.id"
         class="invite"
       >
-        <div class="invite-title">
-          <q-icon name="mail" size="16px" class="invite-icon" />
-          <span class="invite-name">{{ invitation.channelName }}</span>
-        </div>
-        <div class="invite-from">od {{ invitation.invitedByNickName }}</div>
+        <p class="invite-text">
+          <strong>{{ invitation.invitedByNickName }}</strong> ťa pozýva do kanála
+          <strong class="invite-name">{{ invitation.channelName }}</strong>
+        </p>
         <div class="invite-actions">
           <q-btn
             unelevated
             dense
             no-caps
             size="sm"
-            label="Pridať sa"
+            label="Prijať"
             class="invite-join"
             @click="accept(invitation.id)"
           />
           <q-btn
-            flat
+            outline
             dense
             no-caps
             size="sm"
@@ -69,7 +70,7 @@
       @click="selectChannel(channel.id)"
     >
       <q-item-section avatar class="channel-item-icon">
-        <q-icon :name="channel.isPrivate ? 'lock' : 'tag'" size="16px" />
+        <q-icon :name="channel.isPrivate ? 'lock_outline' : 'tag'" size="18px" />
       </q-item-section>
       <q-item-section class="channel-item-name">{{ channel.name }}</q-item-section>
       <q-item-section side>
@@ -200,7 +201,7 @@ export default defineComponent({
 
     // Akcie vracajú null alebo text chyby, chybu ukážeme ako notifikáciu.
     showError(error: string | null): void {
-      if (error) this.$q.notify({ message: error, color: 'negative' });
+      if (error) this.$q.notify({ message: error, color: 'negative', icon: 'error_outline' });
     },
 
     async accept(invitationId: number): Promise<void> {
@@ -247,84 +248,83 @@ export default defineComponent({
 </script>
 
 <style scoped>
-/* Hlavička sekcie: názov + počet, pri kanáloch aj tlačidlo + na vytvorenie. */
+/* Hlavička sekcie: veľkými písmenami ako v návrhu, pri kanáloch aj tlačidlo +. */
 .section-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 28px;
-  margin-top: 14px;
-  padding: 0 4px 4px 8px;
+  min-height: 32px;
+  margin-top: 18px;
+  padding: 0 2px 6px 10px;
   color: var(--text-subtle);
   font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .section-head:first-child {
   margin-top: 0;
 }
 .section-count {
-  padding: 0 6px;
+  padding: 0 7px;
   border-radius: 999px;
   background: var(--hover);
   font-size: 0.6875rem;
-  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 18px;
+}
+/* Počet pozvánok: žltý odznak, aby sa nová pozvánka nedala prehliadnuť. */
+.section-count--badge {
+  background: var(--badge);
+  color: var(--on-badge);
 }
 .section-add {
   color: var(--text-muted);
 }
 
-/* Pozvánka: malá karta v akcentovej farbe, aby sa nedala prehliadnuť. */
+/* Pozvánka: vyvýšená karta v paneli, text vetou a dve tlačidlá vedľa seba. */
 .invite {
-  margin: 0 0 6px;
-  padding: 10px 10px 8px;
-  border: 1px solid color-mix(in oklch, var(--accent) 35%, var(--border));
+  margin: 0 0 8px;
+  padding: 12px;
   border-radius: var(--radius);
-  background: var(--accent-soft);
+  background: var(--surface);
 }
-.invite-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 650;
-}
-.invite-icon {
-  color: var(--accent);
-}
-.invite-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.invite-from {
-  margin: 1px 0 8px 22px;
-  color: var(--text-muted);
-  font-size: 0.75rem;
+.invite-text {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .invite-actions {
   display: flex;
-  gap: 6px;
-  margin-left: 22px;
+  gap: 8px;
 }
-.invite-join {
-  padding: 0 12px;
+.invite-actions .q-btn {
+  flex: 1;
+  min-height: 34px;
   border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--on-accent);
   font-weight: 600;
 }
+.invite-join {
+  background: var(--side-active-bg, var(--accent));
+  color: var(--side-active-text, var(--on-accent));
+}
 .invite-decline {
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
+  color: var(--text);
+}
+.invite-decline::before {
+  border-color: var(--border);
 }
 
 .channel-item {
-  min-height: 34px;
-  margin: 1px 0;
-  padding: 0 8px;
-  border: 1px solid transparent;
+  min-height: 40px;
+  margin: 2px 0;
+  padding: 0 8px 0 10px;
   border-radius: var(--radius-sm);
   color: var(--text-muted);
+  font-size: 0.9375rem;
   transition:
     background-color 150ms cubic-bezier(0.25, 1, 0.5, 1),
     color 150ms cubic-bezier(0.25, 1, 0.5, 1);
@@ -334,10 +334,10 @@ export default defineComponent({
   color: var(--text);
 }
 .channel-item-icon {
-  min-width: 24px;
+  min-width: 28px;
   padding-right: 0;
   color: inherit;
-  opacity: 0.75;
+  opacity: 0.8;
 }
 .channel-item-name {
   overflow: hidden;
@@ -345,16 +345,14 @@ export default defineComponent({
   white-space: nowrap;
 }
 
-/* Aktívny kanál: svetlejšia plocha s rámikom, bez tieňa. */
+/* Aktívny kanál: biela pilulka s tmavým textom (v tmavej téme tmavšia zelená). */
 .channel-item-active,
 .channel-item-active:hover {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--text);
+  background: var(--side-active-bg, var(--surface));
+  color: var(--side-active-text, var(--text));
   font-weight: 600;
 }
 .channel-item-active .channel-item-icon {
-  color: var(--accent);
   opacity: 1;
 }
 

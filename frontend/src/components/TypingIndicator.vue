@@ -86,18 +86,18 @@ export default defineComponent({
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 20px;
-  padding: 0 4px 4px;
-  color: var(--text-subtle);
-  font-size: 0.75rem;
+  min-height: 24px;
+  padding: 0 4px 6px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
 .typing-name {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--text-muted);
+  color: var(--text);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: underline dotted;
   cursor: pointer;
 }
@@ -108,12 +108,12 @@ export default defineComponent({
 /* Tri bodky, ktoré sa postupne rozsvecujú. */
 .typing-dots {
   display: inline-flex;
-  gap: 2px;
-  margin-right: 2px;
+  gap: 3px;
+  margin-right: 6px;
 }
 .typing-dots span {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: currentColor;
   animation: typing-bounce 1.2s infinite ease-in-out;
@@ -142,7 +142,7 @@ export default defineComponent({
   margin-bottom: 8px;
   padding: 8px 10px;
   border: 1px dashed var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 .typing-preview-label {

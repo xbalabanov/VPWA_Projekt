@@ -2,38 +2,50 @@
        Vlastník: Stanislav (A6). -->
 <template>
   <section aria-label="Členovia">
-    <div class="section-label">Členovia – {{ members.length }}</div>
-    <q-list>
-      <q-item v-for="user in members" :key="user.id" class="member-item">
-        <q-item-section avatar>
-          <!-- obal kvôli bodke stavu: q-avatar orezáva svoj obsah -->
-          <div class="member-avatar">
-            <q-avatar
-              size="30px"
-              font-size="11px"
-              class="user-avatar"
-              :style="{ '--hue': avatarHue(user.id) }"
-            >
-              {{ initials(user.firstName, user.lastName) }}
-            </q-avatar>
-            <span class="status-dot" :class="'status-dot--' + user.status" aria-hidden="true" />
-          </div>
-        </q-item-section>
-        <q-item-section>
-          <q-item-label class="member-name">
-            {{ user.nickName }}
-            <q-icon
-              v-if="user.id === adminId"
-              name="star"
-              size="14px"
-              class="member-admin"
-              aria-label="Správca"
-            />
-          </q-item-label>
-          <q-item-label caption class="member-status">{{ statusLabel(user.status) }}</q-item-label>
-        </q-item-section>
-      </q-item>
-    </q-list>
+    <div class="members-head">
+      <h2 class="members-title">Členovia</h2>
+      <span class="members-count tabular">{{ members.length }}</span>
+    </div>
+
+    <!-- Dve skupiny podľa návrhu: dostupní (online, nerušiť) a offline. -->
+    <template v-for="group in groups" :key="group.label">
+      <div v-if="group.users.length" class="section-label">
+        {{ group.label }} · <span class="tabular">{{ group.users.length }}</span>
+      </div>
+      <q-list>
+        <q-item v-for="user in group.users" :key="user.id" class="member-item">
+          <q-item-section avatar>
+            <!-- obal kvôli bodke stavu: q-avatar orezáva svoj obsah -->
+            <div class="member-avatar">
+              <q-avatar
+                size="36px"
+                font-size="13px"
+                class="user-avatar"
+                :class="{ 'member-avatar--offline': user.status === 'offline' }"
+                :style="{ '--hue': avatarHue(user.id) }"
+              >
+                {{ initials(user.firstName, user.lastName) }}
+              </q-avatar>
+              <span
+                v-if="user.status !== 'offline'"
+                class="status-dot"
+                :class="'status-dot--' + user.status"
+                aria-hidden="true"
+              />
+            </div>
+          </q-item-section>
+          <q-item-section>
+            <q-item-label class="member-name">
+              {{ user.nickName }}
+              <span v-if="user.id === adminId" class="member-admin">Správca</span>
+            </q-item-label>
+            <q-item-label caption class="member-status">{{
+              statusLabel(user.status)
+            }}</q-item-label>
+          </q-item-section>
+        </q-item>
+      </q-list>
+    </template>
   </section>
 </template>
 
@@ -62,7 +74,7 @@ export default defineComponent({
     },
 
     // Členovia aktívneho kanála: správca navrchu, ostatní podľa abecedy.
-    // Podľa stavu netriedime – pri zmene stavu by člen v zozname poskočil (stav ukazuje bodka).
+    // Do skupín online/offline ich rozdelí groups() nižšie.
     members(): User[] {
       const channelId = this.channelsStore.activeChannelId;
       if (channelId === null) return [];
@@ -76,6 +88,14 @@ export default defineComponent({
             Number(b.id === this.adminId) - Number(a.id === this.adminId) ||
             a.nickName.localeCompare(b.nickName),
         );
+    },
+
+    // Rozdelenie do skupín ako v návrhu (ONLINE · n, OFFLINE · n); poradie v skupine ostáva.
+    groups(): { label: string; users: User[] }[] {
+      return [
+        { label: 'Online', users: this.members.filter((u) => u.status !== 'offline') },
+        { label: 'Offline', users: this.members.filter((u) => u.status === 'offline') },
+      ];
     },
   },
 
@@ -91,28 +111,56 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.members-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 18px;
+}
+.members-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.members-count {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
 .section-label {
-  padding: 8px 10px 6px;
-  color: var(--text-subtle);
+  padding: 6px 10px 8px;
+  color: var(--text-muted);
   font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.section-label + .q-list {
+  margin-bottom: 14px;
 }
 .member-item {
-  min-height: 44px;
-  padding: 4px 10px;
-  border-radius: 8px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+}
+.member-item :deep(.q-item__section--avatar) {
+  min-width: 48px;
 }
 .member-avatar {
   position: relative;
+}
+.member-avatar--offline {
+  opacity: 0.85;
 }
 
 /* Bodka stavu v rohu avatara; okraj vo farbe panelu ju oddelí od avatara. */
 .status-dot {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 12px;
-  height: 12px;
+  right: -3px;
+  bottom: -3px;
+  width: 13px;
+  height: 13px;
   border: 2px solid var(--sidebar);
   border-radius: 50%;
 }
@@ -122,20 +170,25 @@ export default defineComponent({
 .status-dot--dnd {
   background: var(--dnd);
 }
-.status-dot--offline {
-  background: var(--offline);
-}
 .member-name {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   color: var(--text);
-  font-weight: 500;
+  font-size: 0.9375rem;
+  font-weight: 650;
 }
+/* Štítok správcu: jemná zelená pilulka. */
 .member-admin {
-  color: var(--text-subtle);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 .member-status {
-  color: var(--text-subtle);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
 }
 </style>
