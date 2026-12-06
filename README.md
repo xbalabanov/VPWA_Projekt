@@ -4,29 +4,50 @@ Maksym Balabanov, Stanislav Polák · VPWA, FIIT STU
 
 Progresívna webová aplikácia na textovú komunikáciu v štýle IRC/Slack: verejné a súkromné kanály, správy s infinite scrollom, príkazy (`/join`, `/invite`, `/kick`…), `@zmienky`, notifikácie, stav používateľa a „X píše…“.
 
-**Technológie:** Quasar (Vue 3, Options API), Pinia · AdonisJS 7, PostgreSQL, WebSockety.
+**Technológie:** Quasar (Vue 3, Options API), Pinia · AdonisJS 7, Lucid, PostgreSQL · WebSockety (`@rlanz/socket`), session autentifikácia.
 
-**Stav:** 1. fáza je akceptovaná za plný počet bodov. Frontend zatiaľ používa mock dáta. Druhá fáza má pripravený základ backendu: PostgreSQL, počiatočné migrácie a socket s overovaním cez session. Autentifikácia a doménové funkcie ešte nie sú napojené.
+**Stav:** všetky prípady použitia UC1–UC11 sú implementované a frontend je prepojený s backendom. Aplikácia funguje aj ako PWA. Podrobný stav a plán je v [docs/faza-2.md](docs/faza-2.md).
 
-**Ďalší cieľ:** kontrolný bod 12. 11. 2026 — funkčné UC 1–6. [Plán druhej fázy, rozdelenie práce a scenár kontroly](docs/faza-2.md).
+## Štruktúra
+
+- `frontend/` – Quasar klient (stránky, Pinia store, HTTP a socket služby)
+- `backend/` – AdonisJS server (REST API, sockety, migrácie, seedery, testy)
+- `docs/` – plán a stav druhej fázy
 
 ## Spustenie
 
-Frontend:
+Potrebné: Node.js 24+, npm 11+ a bežiaci PostgreSQL.
+
+**1. Backend** – prvé nastavenie (`.env`, databáza, kľúč, migrácie) je popísané v [backend/README.md](backend/README.md). Potom:
+
+```bash
+cd backend
+node ace migration:fresh --seed   # voliteľne: demo účty a kanály
+npm run dev                       # http://localhost:3333
+```
+
+**2. Frontend** v druhom termináli:
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev                       # http://localhost:9000
 ```
 
-Frontend musí bežať na porte **9000**. Socket na backende prijíma spojenia iba z neho. Ak je 9000 obsadený, Quasar sa potichu presunie na 9001 a ďalšie porty: appka sa načíta, ale správy sa nebudú synchronizovať v reálnom čase. Pred spustením preto ukonči iné bežiace `quasar dev`.
+Frontend musí bežať na porte **9000** – socket na backende prijíma spojenia iba odtiaľ. Ak je port obsadený, Quasar sa potichu presunie na 9001 a správy sa nebudú synchronizovať v reálnom čase. PWA režim spúšťaj tiež na porte 9000: `npx quasar dev -m pwa --port 9000`.
 
-PWA režim štandardne beží na porte 9200, preto ho spúšťaj s portom 9000: `npx quasar dev -m pwa --port 9000`.
+Aplikácia je dostupná aj z mobilu v rovnakej lokálnej sieti cez `http://<IP-počítača>:9000`.
 
-Testovací účet prototypu: `ed@example.com` / `123456`. Tento účet sa zatiaľ nevytvára v PostgreSQL.
+## Demo účty
 
-Backend sa spúšťa samostatne podľa [návodu v backend/README.md](backend/README.md). Frontend a backend ešte nie sú prepojené.
+Po `node ace db:seed` majú všetky demo účty heslo **`heslo123`**, napr. `ed@example.com`, `jana@example.com`, `peter@example.com`. Úplný zoznam a roly sú v [backend/README.md](backend/README.md#demo-dáta).
+
+## Testy
+
+```bash
+cd backend && npm test
+cd frontend && npm test
+```
 
 ---
 
