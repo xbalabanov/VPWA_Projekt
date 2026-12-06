@@ -10,3 +10,5 @@ Thumbs.db
 
 # Automaticky generované súbory Adonisu
 .adonisjs/
+
+docs/docs/
