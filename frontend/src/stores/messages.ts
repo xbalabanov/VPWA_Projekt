@@ -6,6 +6,7 @@ import type { MessageDto, MessageNotificationEvent, MessagesPageDto } from '../t
 import { useUsersStore } from './users.ts';
 import { useChannelsStore } from './channels.ts';
 import messageService from '../services/MessageService.ts';
+import { showSystemNotification } from '../utils/notifications.ts';
 
 const historyRequests = new Map<number, Promise<MessagesPageDto>>();
 
@@ -291,18 +292,11 @@ export const useMessagesStore = defineStore('messages', {
 
       // Nadpis: kto a kam napísal (riadok "localhost" pod ním pridáva prehliadač, ten zmeniť nejde).
       const title = `Nová správa od @${event.authorNickName} v #${event.channelName}`;
-      // tag: viac otvorenych kariet ukaze jednu notifikaciu namiesto viacerych
-      const notification = new Notification(title, {
-        body: snippet,
-        tag: `message-${event.messageId}`,
-      });
-
-      // Klik na notifikaciu: vrati nas do aplikacie a otvori kanal so spravou
-      notification.onclick = () => {
-        window.focus();
-        useChannelsStore().setActiveChannel(event.channelId);
-        notification.close();
-      };
+      // tag: viac otvorenych kariet ukaze jednu notifikaciu namiesto viacerych.
+      // Klik na notifikaciu: vrati nas do aplikacie a otvori kanal so spravou.
+      void showSystemNotification(title, { body: snippet, tag: `message-${event.messageId}` }, () =>
+        useChannelsStore().setActiveChannel(event.channelId),
+      );
     },
   },
 });
