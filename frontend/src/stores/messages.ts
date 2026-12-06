@@ -289,8 +289,10 @@ export const useMessagesStore = defineStore('messages', {
       const snippet =
         event.content.length > 100 ? `${event.content.slice(0, 100)}…` : event.content;
 
+      // Nadpis: kto a kam napísal (riadok "localhost" pod ním pridáva prehliadač, ten zmeniť nejde).
+      const title = `Nová správa od @${event.authorNickName} v #${event.channelName}`;
       // tag: viac otvorenych kariet ukaze jednu notifikaciu namiesto viacerych
-      const notification = new Notification(`#${event.channelName} · ${event.authorNickName}`, {
+      const notification = new Notification(title, {
         body: snippet,
         tag: `message-${event.messageId}`,
       });
