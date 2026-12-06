@@ -21,7 +21,12 @@
     </span>
 
     <!-- Menu sa otvorí po kliknutí na tlačidlo, NAD ním (anchor/self), lebo tlačidlo je dole. -->
-    <q-menu anchor="top left" self="bottom left" :offset="[0, 8]">
+    <q-menu
+      anchor="top left"
+      self="bottom left"
+      :offset="[0, 8]"
+      @before-show="permission = currentPermission()"
+    >
       <q-list dense class="user-menu-list">
         <!-- Kto som: rovnaké údaje, aké vidia ostatní (nick používajú v @zmienkach). -->
         <div class="user-menu-head">
@@ -94,6 +99,16 @@
             <q-item-label caption>Prehliadač sa opýta na povolenie</q-item-label>
           </q-item-section>
         </q-item>
+        <!-- Povolené: tlačidlo na skúšobnú notifikáciu (overí aj nastavenia systému). -->
+        <q-item v-else-if="permission === 'granted'" clickable @click="testNotification">
+          <q-item-section avatar>
+            <q-icon name="notifications" size="18px" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>Notifikácie sú povolené</q-item-label>
+            <q-item-label caption>Klikni pre skúšobnú notifikáciu</q-item-label>
+          </q-item-section>
+        </q-item>
         <q-item v-else-if="permission === 'denied'">
           <q-item-section avatar>
             <q-icon name="notifications_off" size="18px" />
@@ -101,6 +116,15 @@
           <q-item-section>
             <q-item-label>Notifikácie sú zablokované</q-item-label>
             <q-item-label caption>Povoľ ich v nastaveniach stránky v prehliadači</q-item-label>
+          </q-item-section>
+        </q-item>
+        <q-item v-else>
+          <q-item-section avatar>
+            <q-icon name="notifications_off" size="18px" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>Notifikácie nie sú dostupné</q-item-label>
+            <q-item-label caption>Otvor aplikáciu cez https alebo http://localhost</q-item-label>
           </q-item-section>
         </q-item>
       </q-list>
@@ -115,12 +139,17 @@ import { Notify } from 'quasar';
 import { useUsersStore } from '../stores/users';
 import type { User, UserStatus } from '../types/models';
 import { avatarHue, initials } from '../utils/avatar';
+import { showSystemNotification } from '../utils/notifications';
 
 // Stav povolenia systémových notifikácií; 'unsupported' = prehliadač Notification API nemá.
 type PermissionState = NotificationPermission | 'unsupported';
 
+// Notification API funguje iba v bezpečnom kontexte (https alebo localhost). Cez LAN IP
+// (http://192.168…) prehliadač žiadosť rovno zamietne, preto to hlásime ako nedostupné.
+// https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts
 function currentPermission(): PermissionState {
-  return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
+  if (typeof Notification === 'undefined' || !window.isSecureContext) return 'unsupported';
+  return Notification.permission;
 }
 
 // Stavy podľa UC 9 a čo pre používateľa znamenajú. value = čo sa ukladá (UserStatus),
@@ -156,6 +185,7 @@ export default defineComponent({
     // Funkcie z utils treba pridať do methods, inak ich šablóna nevidí.
     avatarHue,
     initials,
+    currentPermission,
 
     // 'dnd' → 'Nerušiť' (text pod menom); ?? status = poistka, keby stav v zozname nebol.
     statusLabel(status: UserStatus): string {
@@ -176,8 +206,28 @@ export default defineComponent({
 
     // https://developer.mozilla.org/en-US/docs/Web/API/Notification/requestPermission_static
     async askPermission(): Promise<void> {
-      if (typeof Notification === 'undefined') return;
+      if (currentPermission() === 'unsupported') {
+        Notify.create({
+          type: 'negative',
+          message: 'Notifikácie fungujú iba cez https alebo http://localhost',
+        });
+        return;
+      }
       this.permission = await Notification.requestPermission();
+      if (this.permission === 'granted') {
+        Notify.create({ type: 'positive', message: 'Notifikácie sú povolené' });
+      } else if (this.permission === 'denied') {
+        Notify.create({ type: 'negative', message: 'Prehliadač notifikácie zablokoval' });
+      }
+    },
+
+    // Skúšobná notifikácia; ak sa neukáže, blokuje ju systém (macOS: Nastavenia → Hlásenia).
+    async testNotification(): Promise<void> {
+      const ok = await showSystemNotification('VPWA Chat', {
+        body: 'Notifikácie fungujú',
+        tag: 'vpwa-test',
+      });
+      if (!ok) Notify.create({ type: 'negative', message: 'Notifikáciu sa nepodarilo zobraziť' });
     },
   },
 });
