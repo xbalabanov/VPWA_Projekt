@@ -1,7 +1,9 @@
 import type { ApiResponse } from '../types/api';
 
-// Zatiaľ adresa lokálneho backendu.
-export const API_BASE_URL = 'http://localhost:3333/api/v1';
+// Backend beží na tom istom počítači ako frontend, na porte 3333. Hostiteľa berieme z adresy
+// stránky: na Macu localhost, z mobilu na tej istej Wi-Fi IP adresa Macu (napr. 192.168.1.20).
+// Cookie session potom ostáva "same-site" (líši sa len port), takže prihlásenie funguje aj cez IP.
+export const API_BASE_URL = `http://${window.location.hostname}:3333/api/v1`;
 
 export class ApiError extends Error {
   readonly status: number;
