@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "version": "0.0.1",
-  "description": "A Quasar Project",
+  "description": "Textová komunikácia v štýle IRC/Slack – kanály, @zmienky, notifikácie",
   "productName": "VPWA Chat",
   "author": "xbalabanov <xbalabanov@stuba.sk>",
   "type": "module",
