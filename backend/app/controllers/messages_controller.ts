@@ -11,6 +11,7 @@ import ChannelMember from '#models/channel_member'
 import { extractMentionedNickNames } from '../utils/mentions.js'
 import socket from '@rlanz/socket/services/main'
 import UserStatusService from '#services/user_status_service'
+import NotificationService from '#services/notification_service'
 import ChannelEventsService, {
   type Audience,
   type ChannelDto,
@@ -124,7 +125,7 @@ export default class MessagesController {
     if (!message) {
       if (expired) {
         const change = { type: 'deleted', channel: expired.channel, reason: 'expired' } as const
-        ChannelEventsService.send(ChannelEventsService.plan(change, expired.audience))
+        await ChannelEventsService.send(ChannelEventsService.plan(change, expired.audience))
       }
       throw new Exception('Kanál zanikol, viac ako 30 dní v ňom nebola správa', { status: 404 })
     }
@@ -140,6 +141,13 @@ export default class MessagesController {
       }
     } catch (error) {
       logger.error({ err: error, messageId: message.id }, 'Nepodarilo sa doručiť správu cez socket')
+    }
+
+    try {
+      // Notifikácia ide na users/:id, teda aj z kanálov, ktoré klient práve nemá otvorené (UC8).
+      await NotificationService.notifyAboutMessage(message, user.nickName)
+    } catch (error) {
+      logger.error({ err: error, messageId: message.id }, 'Nepodarilo sa poslať notifikáciu')
     }
 
     response.status(201)

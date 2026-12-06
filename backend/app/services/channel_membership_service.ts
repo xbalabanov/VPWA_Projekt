@@ -90,6 +90,6 @@ export default class ChannelMembershipService {
       channel: ChannelEventsService.channelDto(channel),
       reason,
     } as const
-    ChannelEventsService.send(ChannelEventsService.plan(change, audience))
+    await ChannelEventsService.send(ChannelEventsService.plan(change, audience))
   }
 }

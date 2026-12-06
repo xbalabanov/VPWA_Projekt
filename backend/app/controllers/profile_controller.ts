@@ -1,6 +1,6 @@
 import UserTransformer from '#transformers/user_transformer'
 import UserStatusService from '#services/user_status_service'
-import { updateStatusValidator } from '#validators/user'
+import { updatePreferencesValidator, updateStatusValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class ProfileController {
@@ -17,6 +17,20 @@ export default class ProfileController {
     const { status } = await request.validateUsing(updateStatusValidator)
 
     await UserStatusService.changeStatus(user, status)
+
+    return serialize(UserTransformer.transform(user))
+  }
+
+  /**
+   * PATCH /api/v1/account/preferences { notifyMentionsOnly } – nastavenie notifikácií (UC8).
+   * Server podľa neho vyberá príjemcov notifikácií (NotificationService.recipientIds).
+   */
+  async updatePreferences({ auth, request, serialize }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const { notifyMentionsOnly } = await request.validateUsing(updatePreferencesValidator)
+
+    user.notifyMentionsOnly = notifyMentionsOnly
+    await user.save()
 
     return serialize(UserTransformer.transform(user))
   }
