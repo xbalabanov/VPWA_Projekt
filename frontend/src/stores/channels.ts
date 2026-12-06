@@ -54,6 +54,35 @@ function errorText(error: unknown): string {
   return 'Server je nedostupný, skús to znova';
 }
 
+// Naposledy otvorený kanál v localStorage (zvlášť pre každého používateľa), aby ho
+// obnovenie stránky nezmenilo. Ak localStorage nie je dostupný, appka otvorí prvý kanál.
+// https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
+function lastChannelKey(): string | null {
+  const userId = useUsersStore().currentUserId;
+  return userId === null ? null : `vpwa:lastChannel:${userId}`;
+}
+
+function readLastChannelId(): number | null {
+  const key = lastChannelKey();
+  if (key === null) return null;
+  try {
+    const id = Number(localStorage.getItem(key));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastChannelId(id: number): void {
+  const key = lastChannelKey();
+  if (key === null) return;
+  try {
+    localStorage.setItem(key, String(id));
+  } catch {
+    // súkromný režim / plné úložisko – nevadí, len sa nezapamätá
+  }
+}
+
 export const useChannelsStore = defineStore('channels', {
   state: (): ChannelsState => ({
     channels: [],
@@ -101,6 +130,12 @@ export const useChannelsStore = defineStore('channels', {
       // Aktívny kanál mohol zaniknúť alebo ma z neho vyhodili (napr. počas výpadku spojenia,
       // keď udalosť channel.deleted neprišla) – prepneme a oznámime to.
       if (!this.channels.some((c) => c.id === this.activeChannelId)) {
+        // Po obnovení stránky (F5) otvoríme naposledy otvorený kanál, nie prvý v zozname.
+        const lastId = active ? null : readLastChannelId();
+        if (lastId !== null && this.channels.some((c) => c.id === lastId)) {
+          this.setActiveChannel(lastId);
+          return;
+        }
         if (active) {
           Notify.create({ type: 'warning', message: `Kanál #${active.name} už nie je dostupný` });
         }
@@ -270,6 +305,7 @@ export const useChannelsStore = defineStore('channels', {
 
     setActiveChannel(id: number) {
       this.activeChannelId = id;
+      saveLastChannelId(id);
       void this.fetchMembers(id).catch(() => undefined);
     },
 
