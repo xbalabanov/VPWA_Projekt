@@ -67,7 +67,10 @@ export default defineComponent({
           void channel
             .subscribe()
             .then(async () => {
-              if (isCurrent()) await messages.recoverMissed(channelId, isCurrent);
+              // Offline (UC9): zmeškané správy dotiahne až prepnutie do online (users store).
+              if (isCurrent() && users.currentUser?.status !== 'offline') {
+                await messages.recoverMissed(channelId, isCurrent);
+              }
             })
             .catch(() => undefined);
         });

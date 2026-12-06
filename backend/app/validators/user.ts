@@ -38,3 +38,15 @@ export const loginValidator = vine.create({
   email: vine.string().trim().toLowerCase().email(),
   password: vine.string(),
 })
+
+/**
+ * Zmena stavu (UC9): PATCH /api/v1/account/status { status }.
+ * Rovnaké hodnoty ako enum v migrácii users.status a UserStatus vo frontende.
+ * https://vinejs.dev/docs/types/enum
+ */
+export const USER_STATUSES = ['online', 'dnd', 'offline'] as const
+export type UserStatus = (typeof USER_STATUSES)[number]
+
+export const updateStatusValidator = vine.create({
+  status: vine.enum(USER_STATUSES),
+})

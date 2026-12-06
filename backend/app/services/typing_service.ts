@@ -1,5 +1,5 @@
 import socket from '@rlanz/socket/services/main'
-import ChannelMember from '#models/channel_member'
+import UserStatusService from '#services/user_status_service'
 
 /**
  * Živé drafty – „X píše…“ s náhľadom textu (UC11, B7).
@@ -16,17 +16,15 @@ export default class TypingService {
    * Členstvo autora overí volajúci (TypingController cez assertMember, onLeave pri odchode).
    */
   static async publish(channelId: number, authorId: number, text: string): Promise<void> {
-    // Ostatni aktualni clenovia - autor svoj draft nepotrebuje, neclen ho nedostane
-    const members = await ChannelMember.query()
-      .where('channel_id', channelId)
-      .whereNot('user_id', authorId)
-      .select('user_id')
+    // Ostatni aktualni clenovia - autor svoj draft nepotrebuje, neclen ho nedostane,
+    // offline clen tiez nie (UC9)
+    const recipientIds = await UserStatusService.onlineMemberIds(channelId, authorId)
 
     // Iba medzery su ako prazdny text - nepise nic
     const stopped = text.trim() === ''
 
-    for (const member of members) {
-      const room = socket.to(`channels/${channelId}/${member.userId}`)
+    for (const recipientId of recipientIds) {
+      const room = socket.to(`channels/${channelId}/${recipientId}`)
       if (stopped) room.emit('typing.stopped', { channelId, userId: authorId })
       else room.emit('typing.updated', { channelId, userId: authorId, text })
     }

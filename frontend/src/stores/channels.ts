@@ -10,6 +10,7 @@ import type {
   ChannelDeletedEvent,
   InvitationRemovedEvent,
   MembershipChangedEvent,
+  UserStatusChangedEvent,
 } from '../types/api';
 import { ApiError, apiRequest, jsonBody } from '../services/api.ts';
 import { getSocket, onSocketConnect } from '../services/socket.ts';
@@ -170,13 +171,17 @@ export const useChannelsStore = defineStore('channels', {
           }
           void this.onMembershipChanged(event.channelId);
         },
+        // Niekto z mojich kanálov (alebo ja v inej karte) zmenil stav (UC9).
+        'user.status.changed': (event: UserStatusChangedEvent) =>
+          useUsersStore().onStatusChanged(event),
       };
       channel
         .listen('invitation.created', handlers['invitation.created'])
         .listen('invitation.removed', handlers['invitation.removed'])
         .listen('channel.updated', handlers['channel.updated'])
         .listen('channel.deleted', handlers['channel.deleted'])
-        .listen('membership.changed', handlers['membership.changed']);
+        .listen('membership.changed', handlers['membership.changed'])
+        .listen('user.status.changed', handlers['user.status.changed']);
 
       // Po každom pripojení (aj po výpadku): odber + zosúladenie kanálov a pozvánok,
       // lebo udalosti počas výpadku sa stratili. Aktívny kanál, z ktorého ma medzitým
